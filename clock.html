@@ -51,7 +51,13 @@
 
     .wedge{
       position:absolute; inset:0; border-radius:50%;
-      background: conic-gradient(from -90deg, var(--pink-3) calc(var(--angle,0) * 1deg), transparent 0);
+      background: conic-gradient(
+        from -90deg,
+        var(--pink-3) 0deg,
+        var(--pink-3) calc(var(--angle,0) * 1deg),
+        transparent calc(var(--angle,0) * 1deg),
+        transparent 360deg
+      );
       opacity:.9;
       pointer-events:none;
     }
@@ -65,13 +71,13 @@
     .tick{top:8px; left:50%; width:2px; height:11px; background:rgba(30,26,33,.34); transform-origin:50% 122px; transform:translateX(-50%) rotate(calc(var(--i) * 6deg));}
     .tick.major{height:17px; width:3px; background:rgba(30,26,33,.64);}
     .label{
-      left:50%; top:50%; font-size:36px; font-weight:800;
-      transform:translate(-50%,-50%) rotate(calc(var(--deg) * 1deg)) translateY(-104px) rotate(calc(var(--deg) * -1deg));
+      left:50%; top:50%; font-size:28px; font-weight:800;
+      transform:translate(-50%,-50%) rotate(calc(var(--deg) * 1deg)) translateY(-102px) rotate(calc(var(--deg) * -1deg));
       color:#2f2834;
     }
     .set-num{
       left:50%; top:50%; transform:translate(-50%,-50%);
-      font-size:26px; font-weight:800; color:#2a2530;
+      font-size:20px; font-weight:800; color:#2a2530;
     }
     .knob{
       left:50%; top:50%; transform:translate(-50%,-50%) rotate(var(--rot, 0deg));
@@ -87,7 +93,7 @@
       box-shadow:0 0 0 1px rgba(113,40,70,.18);
     }
 
-    .time{margin-top:14px; font-size:36px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.8px;}
+    .time{margin-top:14px; font-size:30px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.6px;}
     .hint{margin-top:4px; min-height:18px; font-size:13px; color:#fff1f7;}
     .controls{margin-top:14px; display:flex; justify-content:center; gap:10px;}
     button{
