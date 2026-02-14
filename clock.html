@@ -3,323 +3,278 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>루미 다이얼 타이머</title>
+  <title>루미 아날로그 다이얼 타이머</title>
   <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; user-select: none; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at 20% 20%, #2b315d, #131313 65%);
-      font-family: "Segoe UI", "Pretendard", sans-serif;
-      color: #fff;
+    :root {
+      --bg1:#f8c9d9;
+      --bg2:#f2a8c2;
+      --panel:#fff7fa;
+      --ink:#2a2530;
+      --accent:#ea5b92;
+      --accent-soft:#f6a8c6;
+      --shadow: 0 18px 38px rgba(42, 18, 29, 0.28);
     }
-    .app {
-      width: min(95vw, 460px);
-      padding: 22px;
-      border-radius: 20px;
-      background: rgba(255,255,255,.08);
-      box-shadow: 0 16px 36px rgba(0,0,0,.35);
-      text-align: center;
+    *{box-sizing:border-box; user-select:none;}
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family:"Pretendard","Segoe UI",sans-serif;
+      background: radial-gradient(circle at 20% 20%, var(--bg1), var(--bg2) 58%, #d3769a 100%);
+      color:#fff;
+    }
+    .app{
+      width:min(94vw,460px);
+      border-radius:28px;
+      padding:22px 20px 18px;
+      background:linear-gradient(160deg, rgba(255,255,255,.30), rgba(255,255,255,.12));
+      box-shadow:var(--shadow);
       backdrop-filter: blur(8px);
+      text-align:center;
     }
-    h1 { margin: 0 0 14px; font-size: 23px; }
+    .title{margin:2px 0 14px; font-size:22px; font-weight:800; letter-spacing:-.3px;}
 
-    .timer-body {
-      position: relative;
-      width: 320px;
-      height: 320px;
-      margin: 0 auto;
-      border-radius: 26px;
-      background: linear-gradient(165deg, #f6f6f6 0%, #ececec 70%, #dcdcdc 100%);
-      box-shadow: inset 0 0 0 2px #ffffff66, 0 10px 25px rgba(0,0,0,.25);
-      color: #222;
-      display: grid;
-      place-items: center;
-    }
-    .dial {
-      position: relative;
-      width: 250px;
-      height: 250px;
-      border-radius: 50%;
-      background: radial-gradient(circle at center, #fff 0 62%, #f2f2f2 63% 100%);
-      box-shadow: inset 0 0 0 2px #00000022;
-      touch-action: none;
-      cursor: grab;
-      overflow: hidden;
-    }
-    .dial.dragging { cursor: grabbing; }
-
-    .wedge {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      background: conic-gradient(from -90deg, #e95f8f calc(var(--angle, 0) * 1deg), transparent 0deg);
-      opacity: .9;
-      pointer-events: none;
-    }
-    .inner-mask {
-      position: absolute;
-      inset: 36px;
-      border-radius: 50%;
-      background: #fff;
-      pointer-events: none;
+    .timer-shell{
+      width:330px; height:330px; margin:0 auto;
+      border-radius:34px;
+      background:linear-gradient(165deg,#fffefe 0,#ffeef5 50%, #ffd7e6 100%);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), inset 0 -8px 14px rgba(196,104,140,.22), 0 8px 16px rgba(120,42,73,.22);
+      display:grid; place-items:center;
+      color:var(--ink);
     }
 
-    .num {
-      position: absolute;
-      left: 50%; top: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 28px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      pointer-events: none;
-      z-index: 5;
+    .dial{
+      width:258px; height:258px; border-radius:50%;
+      background: radial-gradient(circle at 50% 45%, #fff 0 62%, #ffe8f0 63% 100%);
+      position:relative; overflow:hidden;
+      box-shadow: inset 0 0 0 2px rgba(122, 50, 80, 0.14);
+      touch-action:none; cursor:grab;
     }
-    .tick {
-      position: absolute;
-      top: 8px; left: 50%;
-      width: 2px; height: 12px;
-      background: #00000080;
-      transform-origin: 50% 117px;
-      transform: translateX(-50%) rotate(calc(var(--i) * 6deg));
-      pointer-events: none;
-      z-index: 6;
+    .dial.dragging{cursor:grabbing;}
+
+    .wedge{
+      position:absolute; inset:0; border-radius:50%;
+      background: conic-gradient(from -90deg, var(--accent) calc(var(--angle,0) * 1deg), transparent 0);
+      opacity:.92;
+      transition: background 120ms linear;
     }
-    .tick.major { height: 17px; width: 3px; background: #000000aa; }
-    .label {
-      position: absolute;
-      left: 50%; top: 50%;
-      font-size: 18px;
-      font-weight: 700;
-      transform:
-        translate(-50%, -50%)
-        rotate(calc(var(--deg) * 1deg))
-        translateY(-102px)
-        rotate(calc(var(--deg) * -1deg));
-      pointer-events: none;
-      z-index: 6;
+    .inner-mask{
+      position:absolute; inset:38px; border-radius:50%;
+      background: radial-gradient(circle at 50% 35%, #fff 0 72%, #ffeef5 100%);
+      box-shadow: inset 0 0 0 1px rgba(122,50,80,.10);
     }
 
-    .knob {
-      position: absolute;
-      left: 50%; top: 50%;
-      width: 95px; height: 95px;
-      transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
-      border-radius: 50%;
-      background: linear-gradient(145deg, #fcfcfc, #d7d7d7);
-      box-shadow: inset 0 0 0 2px #ffffffaa, 0 4px 10px rgba(0,0,0,.2);
-      display: grid;
-      place-items: center;
-      pointer-events: none;
-      z-index: 7;
+    .tick,.label,.set-num,.knob{position:absolute; z-index:5; pointer-events:none;}
+    .tick{top:8px; left:50%; width:2px; height:11px; background:rgba(40,32,43,.38); transform-origin:50% 121px; transform:translateX(-50%) rotate(calc(var(--i)*6deg));}
+    .tick.major{height:17px; width:3px; background:rgba(40,32,43,.65);}
+    .label{
+      left:50%; top:50%; transform:
+      translate(-50%,-50%)
+      rotate(calc(var(--deg) * 1deg))
+      translateY(-104px)
+      rotate(calc(var(--deg) * -1deg));
+      font-size:37px; font-weight:800; color:#2f2a35;
     }
-    .knob::before {
-      content: '';
-      width: 8px; height: 24px;
-      border-radius: 99px;
-      background: #a2a2a2;
-      transform: translateY(-26px);
-      box-shadow: 0 0 0 1px #00000022;
+    .set-num{left:50%; top:50%; transform:translate(-50%,-50%); font-size:26px; font-weight:800; color:#2a2530;}
+
+    .knob{
+      left:50%; top:50%; transform:translate(-50%,-50%) rotate(var(--rot,0deg));
+      width:96px; height:96px; border-radius:50%;
+      background: linear-gradient(155deg,#fff 0,#f7d8e5 90%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -8px 12px rgba(157,65,103,.18), 0 3px 10px rgba(92,39,63,.16);
+      display:grid; place-items:center;
+    }
+    .knob::before{
+      content:""; width:9px; height:27px; border-radius:99px; background:#d58aaa;
+      box-shadow:0 0 0 1px rgba(113,40,70,.20);
+      transform:translateY(-27px);
     }
 
-    .left-time {
-      margin-top: 14px;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: .8px;
-      font-variant-numeric: tabular-nums;
+    .time-left{margin-top:14px; font-size:36px; font-weight:900; letter-spacing:1px; font-variant-numeric:tabular-nums;}
+    .hint{margin-top:4px; font-size:13px; color:#ffeaf2; opacity:.95; min-height:18px;}
+
+    .controls{margin-top:14px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+    button{
+      border:none; border-radius:12px; padding:11px 16px; font-size:14px; font-weight:800; cursor:pointer;
+      color:#fff; background:#513f58;
+      box-shadow: 0 6px 12px rgba(52,22,38,.24);
     }
-    .hint { margin-top: 6px; opacity: .85; font-size: 13px; }
-    .row {
-      margin-top: 14px;
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 700;
-      background: #2d335f;
-      color: #fff;
-    }
-    .start { background: #4d63ff; }
-    .danger { background: #7e2f45; }
+    button.primary{background:#5b63ff;}
+    button.ghost{background:#7e4e63;}
+    button:hover{filter:brightness(1.08)}
   </style>
 </head>
 <body>
   <main class="app">
-    <h1>⏲️ 루미 다이얼 타이머</h1>
-    <div class="timer-body">
-      <div class="dial" id="dial">
+    <h1 class="title">⏲️ 루미 다이얼 타이머</h1>
+
+    <section class="timer-shell">
+      <div class="dial" id="dial" aria-label="다이얼 타이머">
         <div class="wedge" id="wedge"></div>
         <div class="inner-mask"></div>
-        <div class="num" id="setMin">00</div>
+        <div class="set-num" id="setMin">25</div>
         <div class="knob" id="knob"></div>
       </div>
+    </section>
+
+    <div class="time-left" id="leftTime">25:00</div>
+    <div class="hint" id="hint">노브를 돌려 시간 설정 후 시작</div>
+
+    <div class="controls">
+      <button class="primary" id="startPauseBtn">시작</button>
+      <button class="ghost" id="resetBtn">리셋</button>
     </div>
-    <div class="left-time" id="leftTime">00:00</div>
-    <div class="hint" id="hint">노브를 돌려 분을 맞춘 뒤 시작</div>
-    <div class="row">
-      <button class="start" id="startPauseBtn">시작</button>
-      <button id="resetBtn" class="danger">리셋</button>
-    </div>
+
+    <audio id="alarmAudio" src="assets/alarm.ogg" preload="auto"></audio>
   </main>
 
   <script>
     const dial = document.getElementById('dial');
-    const knob = document.getElementById('knob');
     const wedge = document.getElementById('wedge');
+    const knob = document.getElementById('knob');
     const setMinEl = document.getElementById('setMin');
     const leftTimeEl = document.getElementById('leftTime');
     const hintEl = document.getElementById('hint');
     const startPauseBtn = document.getElementById('startPauseBtn');
     const resetBtn = document.getElementById('resetBtn');
+    const alarmAudio = document.getElementById('alarmAudio');
 
-    let setSeconds = 0;
-    let remainingSeconds = 0;
+    let setSeconds = 25 * 60;
+    let remainingSeconds = setSeconds;
     let running = false;
-    let timer = null;
     let dragging = false;
+    let timer = null;
 
     for (let i = 0; i < 60; i++) {
-      const tick = document.createElement('span');
-      tick.className = 'tick' + (i % 5 === 0 ? ' major' : '');
-      tick.style.setProperty('--i', i);
-      dial.appendChild(tick);
+      const t = document.createElement('span');
+      t.className = 'tick' + (i % 5 === 0 ? ' major' : '');
+      t.style.setProperty('--i', i);
+      dial.appendChild(t);
+
       if (i % 5 === 0) {
-        const label = document.createElement('span');
-        label.className = 'label';
-        label.style.setProperty('--deg', i * 6);
-        label.textContent = i;
-        dial.appendChild(label);
+        const l = document.createElement('span');
+        l.className = 'label';
+        l.style.setProperty('--deg', i * 6);
+        l.textContent = i;
+        dial.appendChild(l);
       }
     }
 
-    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-    const toMMSS = (sec) => `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+    const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+    const mmss = (s)=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 
-    function minuteFromPointer(clientX, clientY) {
-      const rect = dial.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
-      let deg = Math.atan2(dy, dx) * (180 / Math.PI);
+    function minuteFromPointer(x,y){
+      const r = dial.getBoundingClientRect();
+      const cx = r.left + r.width/2;
+      const cy = r.top + r.height/2;
+      let deg = Math.atan2(y-cy, x-cx) * 180 / Math.PI;
       deg += 90;
       if (deg < 0) deg += 360;
       return Math.round(deg / 6) % 60;
     }
 
-    function renderWedge() {
-      const angle = setSeconds === 0 ? 0 : (remainingSeconds / setSeconds) * (setSeconds / 60) * 360;
-      // 위 식 단순화: (remainingMinutes / 60)*360
-      const remainingMin = remainingSeconds / 60;
-      wedge.style.setProperty('--angle', (remainingMin / 60) * 360);
-    }
-
-    function setDialMinute(min) {
-      const minute = clamp(min, 0, 59);
-      setSeconds = minute * 60;
+    function setDialMinute(min){
+      const m = clamp(min, 0, 59);
+      setSeconds = m * 60;
       if (!running) remainingSeconds = setSeconds;
-      knob.style.setProperty('--rot', `${minute * 6}deg`);
-      setMinEl.textContent = String(minute).padStart(2, '0');
+      setMinEl.textContent = String(m).padStart(2,'0');
+      knob.style.setProperty('--rot', `${m * 6}deg`);
       render();
     }
 
-    function render() {
+    function renderWedge(){
+      const remainingMinutes = remainingSeconds / 60;
+      const angle = (remainingMinutes / 60) * 360;
+      wedge.style.setProperty('--angle', angle.toFixed(2));
+    }
+
+    function render(){
       renderWedge();
-      leftTimeEl.textContent = toMMSS(remainingSeconds);
+      leftTimeEl.textContent = mmss(remainingSeconds);
       startPauseBtn.textContent = running ? '일시정지' : '시작';
-      document.title = `${leftTimeEl.textContent} · 루미 다이얼 타이머`;
-      if (running) hintEl.textContent = '타이머 진행 중...';
-      else hintEl.textContent = setSeconds === 0 ? '노브를 돌려 분을 맞춘 뒤 시작' : '설정 완료. 시작 버튼 누르기';
+      if (running) hintEl.textContent = '집중 중...';
+      else hintEl.textContent = setSeconds === 0 ? '노브를 돌려 시간 설정 후 시작' : '설정 완료. 시작 누르기';
+      document.title = `${leftTimeEl.textContent} · 루미 타이머`;
     }
 
-    function alarm() {
+    async function playAlarm(){
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = ctx.currentTime;
-        [0, .25, .5, .75].forEach((t, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.value = idx % 2 ? 740 : 980;
-          gain.gain.setValueAtTime(0.0001, now + t);
-          gain.gain.exponentialRampToValueAtTime(0.10, now + t + .02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + t + .20);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now + t); osc.stop(now + t + .22);
-        });
-        setTimeout(() => ctx.close(), 1300);
-      } catch {}
+        alarmAudio.currentTime = 0;
+        await alarmAudio.play();
+      } catch {
+        // fallback
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type='triangle'; o.frequency.value = 880;
+          g.gain.value = .07;
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); setTimeout(()=>{o.stop(); ctx.close();},400);
+        } catch {}
+      }
     }
 
-    function tick() {
+    function tick(){
       if (!running) return;
-      remainingSeconds -= 1;
+      remainingSeconds--;
       if (remainingSeconds <= 0) {
         remainingSeconds = 0;
         running = false;
-        clearInterval(timer); timer = null;
-        alarm();
-        hintEl.textContent = '완료! 시간을 다시 맞춰주세요';
+        clearInterval(timer);
+        timer = null;
+        hintEl.textContent = '완료!';
+        playAlarm();
       }
       render();
     }
 
-    function start() {
+    function start(){
       if (running || remainingSeconds <= 0) return;
       running = true;
       timer = setInterval(tick, 1000);
       render();
     }
-    function pause() {
+
+    function pause(){
       running = false;
-      clearInterval(timer); timer = null;
+      clearInterval(timer);
+      timer = null;
       render();
     }
-    function reset() {
+
+    function reset(){
       pause();
       remainingSeconds = setSeconds;
       render();
     }
 
-    function onPointerDown(e) {
+    function down(e){
       if (running) return;
       dragging = true;
       dial.classList.add('dragging');
       const p = e.touches ? e.touches[0] : e;
       setDialMinute(minuteFromPointer(p.clientX, p.clientY));
     }
-    function onPointerMove(e) {
+    function move(e){
       if (!dragging || running) return;
       const p = e.touches ? e.touches[0] : e;
       setDialMinute(minuteFromPointer(p.clientX, p.clientY));
     }
-    function onPointerUp() {
+    function up(){
       dragging = false;
       dial.classList.remove('dragging');
     }
 
-    dial.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('mousemove', onPointerMove);
-    window.addEventListener('mouseup', onPointerUp);
-    dial.addEventListener('touchstart', onPointerDown, { passive: true });
-    window.addEventListener('touchmove', onPointerMove, { passive: true });
-    window.addEventListener('touchend', onPointerUp, { passive: true });
+    dial.addEventListener('mousedown', down);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    dial.addEventListener('touchstart', down, {passive:true});
+    window.addEventListener('touchmove', move, {passive:true});
+    window.addEventListener('touchend', up, {passive:true});
 
-    startPauseBtn.addEventListener('click', () => running ? pause() : start());
+    startPauseBtn.addEventListener('click', ()=> running ? pause() : start());
     resetBtn.addEventListener('click', reset);
 
-    setDialMinute(25);
+    render();
   </script>
 </body>
 </html>
