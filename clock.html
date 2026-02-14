@@ -27,16 +27,9 @@
       text-align: center;
     }
 
-    h1 {
-      margin: 0 0 12px;
-      font-size: 24px;
-    }
+    h1 { margin: 0 0 12px; font-size: 24px; }
 
-    .dial-wrap {
-      display: grid;
-      place-items: center;
-      margin: 6px 0 18px;
-    }
+    .dial-wrap { display: grid; place-items: center; margin: 6px 0 18px; }
 
     .dial {
       position: relative;
@@ -74,18 +67,8 @@
       padding: 12px;
     }
 
-    .mode {
-      font-size: 14px;
-      opacity: .9;
-      margin-bottom: 4px;
-    }
-
-    .time {
-      font-size: 42px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      line-height: 1;
-    }
+    .mode { font-size: 14px; opacity: .9; margin-bottom: 4px; }
+    .time { font-size: 42px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
 
     .hand {
       position: absolute;
@@ -111,12 +94,7 @@
       transform: translate(-50%, -50%);
     }
 
-    .row {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
     button {
       border: none;
@@ -136,11 +114,20 @@
     .presets { margin-top: 10px; }
     .presets button.active { outline: 2px solid #9eb0ff; }
 
-    .info {
-      margin-top: 8px;
-      font-size: 13px;
-      opacity: .92;
+    .audio-controls {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,.06);
+      border-radius: 12px;
+      padding: 10px;
     }
+
+    .audio-controls input[type="range"] { width: 100%; }
+
+    .info { margin-top: 8px; font-size: 13px; opacity: .92; }
   </style>
 </head>
 <body>
@@ -172,7 +159,15 @@
       <button data-focus="40" data-break="8">40/8</button>
     </div>
 
+    <div class="audio-controls">
+      <button id="musicToggleBtn">🎵 음악 ON</button>
+      <input type="range" id="volumeSlider" min="0" max="100" step="1" value="35" />
+      <span id="volumeText">35%</span>
+    </div>
+
     <div class="info" id="infoText">집중 0회 완료</div>
+
+    <audio id="focusMusic" loop preload="auto" crossorigin="anonymous" src="https://cdn.pixabay.com/download/audio/2022/10/25/audio_9468f8e5f2.mp3?filename=lofi-study-112191.mp3"></audio>
   </main>
 
   <script>
@@ -187,7 +182,11 @@
     const resetBtn = document.getElementById('resetBtn');
     const presetRow = document.getElementById('presetRow');
 
-    // 눈금 60개 생성
+    const focusMusic = document.getElementById('focusMusic');
+    const musicToggleBtn = document.getElementById('musicToggleBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeText = document.getElementById('volumeText');
+
     for (let i = 0; i < 60; i++) {
       const t = document.createElement('span');
       t.className = 'tick';
@@ -207,6 +206,7 @@
     let running = false;
     let timer = null;
     let completedFocus = 0;
+    let musicEnabled = true;
 
     const focusColor = '#66d9ff';
     const breakColor = '#7cf19a';
@@ -217,19 +217,45 @@
       return `${m}:${s}`;
     }
 
-    function beep(freq = 880) {
+    function alarmBeepPattern() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.value = 0.045;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, 260);
+        const now = ctx.currentTime;
+        [0, 0.22, 0.44].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = idx % 2 === 0 ? 950 : 760;
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + offset + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.2);
+        });
+        setTimeout(() => ctx.close(), 900);
       } catch {}
+    }
+
+    async function playMusic() {
+      if (!musicEnabled || !running) return;
+      try {
+        await focusMusic.play();
+      } catch {}
+    }
+
+    function stopMusic() {
+      focusMusic.pause();
+      focusMusic.currentTime = 0;
+    }
+
+    function syncMusicState() {
+      if (running && musicEnabled) {
+        playMusic();
+      } else {
+        focusMusic.pause();
+      }
     }
 
     function render() {
@@ -244,6 +270,7 @@
       timeText.textContent = formatTime(remainingSec);
       infoText.textContent = `집중 ${completedFocus}회 완료`;
       startPauseBtn.textContent = running ? '일시정지' : '시작';
+      musicToggleBtn.textContent = musicEnabled ? '🎵 음악 ON' : '🎵 음악 OFF';
       document.title = `${timeText.textContent} · ${isFocus ? '집중' : '휴식'}`;
     }
 
@@ -252,8 +279,9 @@
       isFocus = !isFocus;
       totalSec = (isFocus ? focusMin : breakMin) * 60;
       remainingSec = totalSec;
-      beep(isFocus ? 820 : 620);
+      alarmBeepPattern();
       render();
+      syncMusicState();
     }
 
     function tick() {
@@ -270,6 +298,7 @@
       running = true;
       timer = setInterval(tick, 1000);
       render();
+      syncMusicState();
     }
 
     function pause() {
@@ -277,6 +306,7 @@
       clearInterval(timer);
       timer = null;
       render();
+      syncMusicState();
     }
 
     function resetAll() {
@@ -285,16 +315,19 @@
       completedFocus = 0;
       totalSec = focusMin * 60;
       remainingSec = totalSec;
+      stopMusic();
       render();
     }
 
     startPauseBtn.addEventListener('click', () => running ? pause() : start());
+
     skipBtn.addEventListener('click', () => {
       const wasRunning = running;
       pause();
       switchMode(true);
       if (wasRunning) start();
     });
+
     resetBtn.addEventListener('click', resetAll);
 
     presetRow.addEventListener('click', (e) => {
@@ -302,12 +335,24 @@
       if (!btn) return;
       [...presetRow.querySelectorAll('button')].forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-
       focusMin = Number(btn.dataset.focus);
       breakMin = Number(btn.dataset.break);
       resetAll();
     });
 
+    musicToggleBtn.addEventListener('click', () => {
+      musicEnabled = !musicEnabled;
+      syncMusicState();
+      render();
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      const v = Number(volumeSlider.value);
+      focusMusic.volume = v / 100;
+      volumeText.textContent = `${v}%`;
+    });
+
+    focusMusic.volume = Number(volumeSlider.value) / 100;
     render();
   </script>
 </body>
