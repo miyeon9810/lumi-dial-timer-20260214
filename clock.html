@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>루미 뽀모도로 타이머</title>
+  <title>루미 아날로그 뽀모도로</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -12,38 +12,112 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle at 20% 20%, #30386b, #121212 62%);
       font-family: "Segoe UI", "Pretendard", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #243057, #121212 65%);
       color: #fff;
     }
+
     .app {
-      width: min(92vw, 420px);
-      padding: 28px;
-      border-radius: 22px;
-      background: rgba(255,255,255,0.08);
+      width: min(92vw, 430px);
+      background: rgba(255,255,255,0.07);
       backdrop-filter: blur(8px);
+      border-radius: 24px;
+      padding: 24px;
       box-shadow: 0 16px 36px rgba(0,0,0,.35);
       text-align: center;
     }
-    h1 { margin: 0 0 8px; font-size: 24px; }
-    .mode {
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 24px;
+    }
+
+    .dial-wrap {
+      display: grid;
+      place-items: center;
       margin: 6px 0 18px;
+    }
+
+    .dial {
+      position: relative;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,.05) 0 57%, transparent 58%),
+        conic-gradient(var(--progress-color, #66d9ff) calc(var(--p, 0) * 1turn), rgba(255,255,255,0.12) 0);
+      box-shadow: inset 0 0 0 8px rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.35);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .tick {
+      position: absolute;
+      width: 2px;
+      height: 12px;
+      background: rgba(255,255,255,.35);
+      top: 8px;
+      left: 50%;
+      transform-origin: 50% 137px;
+      transform: translateX(-50%) rotate(calc(var(--i) * 6deg));
+    }
+
+    .center {
+      width: 66%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(10,12,22,.78);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.08);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+    }
+
+    .mode {
       font-size: 14px;
       opacity: .9;
+      margin-bottom: 4px;
     }
+
     .time {
-      font-size: 64px;
+      font-size: 42px;
       font-weight: 700;
       letter-spacing: 1px;
-      margin: 10px 0 16px;
+      line-height: 1;
     }
+
+    .hand {
+      position: absolute;
+      width: 2px;
+      height: 120px;
+      background: linear-gradient(to top, transparent 0 35%, #fff 36% 100%);
+      top: 25px;
+      left: 50%;
+      transform-origin: 50% 120px;
+      transform: translateX(-50%) rotate(var(--deg, 0deg));
+      opacity: .95;
+      filter: drop-shadow(0 0 3px rgba(255,255,255,.55));
+    }
+
+    .pin {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
     .row {
       display: flex;
       gap: 10px;
       justify-content: center;
       flex-wrap: wrap;
-      margin-bottom: 10px;
     }
+
     button {
       border: none;
       border-radius: 10px;
@@ -54,18 +128,37 @@
       background: #2e3258;
       color: #fff;
     }
-    button:hover { filter: brightness(1.1); }
+
+    button:hover { filter: brightness(1.08); }
     .primary { background: #4b63ff; }
     .danger { background: #7b2f45; }
-    .muted { opacity: .9; font-size: 13px; margin-top: 4px; }
-    .presets button.active { outline: 2px solid #8ea1ff; }
+
+    .presets { margin-top: 10px; }
+    .presets button.active { outline: 2px solid #9eb0ff; }
+
+    .info {
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: .92;
+    }
   </style>
 </head>
 <body>
   <main class="app">
-    <h1>🍅 루미 뽀모도로</h1>
-    <div class="mode" id="modeLabel">집중 시간</div>
-    <div class="time" id="time">25:00</div>
+    <h1>🍅 루미 아날로그 뽀모도로</h1>
+
+    <section class="dial-wrap">
+      <div class="dial" id="dial">
+        <div class="hand" id="hand"></div>
+        <div class="pin"></div>
+        <div class="center">
+          <div>
+            <div class="mode" id="modeLabel">집중 시간</div>
+            <div class="time" id="timeText">25:00</div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <div class="row">
       <button class="primary" id="startPauseBtn">시작</button>
@@ -79,65 +172,87 @@
       <button data-focus="40" data-break="8">40/8</button>
     </div>
 
-    <div class="muted" id="sessionInfo">집중 0회 완료</div>
+    <div class="info" id="infoText">집중 0회 완료</div>
   </main>
 
   <script>
-    const timeEl = document.getElementById('time');
-    const modeLabelEl = document.getElementById('modeLabel');
-    const sessionInfoEl = document.getElementById('sessionInfo');
+    const dial = document.getElementById('dial');
+    const hand = document.getElementById('hand');
+    const modeLabel = document.getElementById('modeLabel');
+    const timeText = document.getElementById('timeText');
+    const infoText = document.getElementById('infoText');
+
     const startPauseBtn = document.getElementById('startPauseBtn');
-    const resetBtn = document.getElementById('resetBtn');
     const skipBtn = document.getElementById('skipBtn');
+    const resetBtn = document.getElementById('resetBtn');
     const presetRow = document.getElementById('presetRow');
+
+    // 눈금 60개 생성
+    for (let i = 0; i < 60; i++) {
+      const t = document.createElement('span');
+      t.className = 'tick';
+      t.style.setProperty('--i', i);
+      t.style.height = (i % 5 === 0) ? '16px' : '10px';
+      t.style.opacity = (i % 5 === 0) ? '.6' : '.25';
+      dial.appendChild(t);
+    }
 
     let focusMin = 25;
     let breakMin = 5;
+
     let isFocus = true;
     let totalSec = focusMin * 60;
     let remainingSec = totalSec;
+
     let running = false;
     let timer = null;
-    let focusDone = 0;
+    let completedFocus = 0;
 
-    function format(sec) {
+    const focusColor = '#66d9ff';
+    const breakColor = '#7cf19a';
+
+    function formatTime(sec) {
       const m = String(Math.floor(sec / 60)).padStart(2, '0');
       const s = String(sec % 60).padStart(2, '0');
       return `${m}:${s}`;
     }
 
-    function render() {
-      timeEl.textContent = format(remainingSec);
-      modeLabelEl.textContent = isFocus ? '집중 시간' : '휴식 시간';
-      sessionInfoEl.textContent = `집중 ${focusDone}회 완료`;
-      startPauseBtn.textContent = running ? '일시정지' : '시작';
-      document.title = `${timeEl.textContent} · ${isFocus ? '집중' : '휴식'}`;
-    }
-
-    function beep() {
+    function beep(freq = 880) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.value = isFocus ? 880 : 660;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.045;
         osc.connect(gain);
         gain.connect(ctx.destination);
-        gain.gain.value = 0.04;
         osc.start();
-        setTimeout(() => {
-          osc.stop();
-          ctx.close();
-        }, 220);
+        setTimeout(() => { osc.stop(); ctx.close(); }, 260);
       } catch {}
     }
 
+    function render() {
+      const progress = 1 - (remainingSec / totalSec);
+      const deg = progress * 360;
+
+      dial.style.setProperty('--p', progress.toFixed(4));
+      dial.style.setProperty('--progress-color', isFocus ? focusColor : breakColor);
+      hand.style.setProperty('--deg', `${deg}deg`);
+
+      modeLabel.textContent = isFocus ? '집중 시간' : '휴식 시간';
+      timeText.textContent = formatTime(remainingSec);
+      infoText.textContent = `집중 ${completedFocus}회 완료`;
+      startPauseBtn.textContent = running ? '일시정지' : '시작';
+      document.title = `${timeText.textContent} · ${isFocus ? '집중' : '휴식'}`;
+    }
+
     function switchMode(manual = false) {
-      if (!manual && isFocus) focusDone += 1;
+      if (!manual && isFocus) completedFocus += 1;
       isFocus = !isFocus;
       totalSec = (isFocus ? focusMin : breakMin) * 60;
       remainingSec = totalSec;
-      beep();
+      beep(isFocus ? 820 : 620);
       render();
     }
 
@@ -167,26 +282,27 @@
     function resetAll() {
       pause();
       isFocus = true;
-      focusDone = 0;
+      completedFocus = 0;
       totalSec = focusMin * 60;
       remainingSec = totalSec;
       render();
     }
 
     startPauseBtn.addEventListener('click', () => running ? pause() : start());
-    resetBtn.addEventListener('click', resetAll);
     skipBtn.addEventListener('click', () => {
       const wasRunning = running;
       pause();
       switchMode(true);
       if (wasRunning) start();
     });
+    resetBtn.addEventListener('click', resetAll);
 
     presetRow.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-focus]');
       if (!btn) return;
       [...presetRow.querySelectorAll('button')].forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+
       focusMin = Number(btn.dataset.focus);
       breakMin = Number(btn.dataset.break);
       resetAll();
